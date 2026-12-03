@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Pencil, Globe, Moon, Bell, Gauge, Lock, ShieldCheck, History,
-  Headset, Info, ChevronRight, ChevronDown, LogOut, Check, X,
+  Headset, Info, ChevronRight, ChevronDown, LogOut, X,
 } from 'lucide-react'
 import { getMe, getSavedEmail, logout } from '../api/auth'
-import { getDisplayName, setDisplayName, nameFromEmail } from '../utils/user'
+import { nameFromEmail } from '../utils/user'
 import { getTheme, setTheme } from '../utils/theme'
 import { LANGUAGES, getLanguage, setLanguage } from '../utils/language'
 import { AVATARS, getAvatarId, setAvatar } from '../utils/avatar'
@@ -91,11 +91,6 @@ export default function Settings() {
   const [settings, setSettings] = useState(loadSettings)
   const [theme, setThemeState] = useState(getTheme)
 
-  // Имя
-  const [name, setName] = useState(() => getDisplayName(getSavedEmail()))
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
-
   // Окна
   const [pickerOpen, setPickerOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -103,10 +98,7 @@ export default function Settings() {
   useEffect(() => {
     getMe()
       .then((user) => {
-        if (user?.email) {
-          setEmail(user.email)
-          setName(getDisplayName(user.email))
-        }
+        if (user?.email) setEmail(user.email)
       })
       .catch(() => {})
   }, [])
@@ -121,17 +113,6 @@ export default function Settings() {
   const chooseTheme = (t) => {
     setTheme(t)
     setThemeState(t)
-  }
-
-  const startEdit = () => {
-    setDraft(name)
-    setEditing(true)
-  }
-
-  const saveName = () => {
-    setDisplayName(email, draft)
-    setName(getDisplayName(email))
-    setEditing(false)
   }
 
   const handleLogout = () => {
@@ -183,52 +164,12 @@ export default function Settings() {
             </button>
 
             <div className="flex-1 min-w-0">
-              {editing ? (
-                <input
-                  autoFocus
-                  maxLength={30}
-                  value={draft}
-                  placeholder={nameFromEmail(email)}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') saveName()
-                    if (e.key === 'Escape') setEditing(false)
-                  }}
-                  className="w-full text-xl font-bold text-[#1a1a1a] bg-transparent border-b-2 border-purple-300 outline-none"
-                />
-              ) : (
-                <h2 className="text-xl font-bold text-[#1a1a1a] truncate">{name}</h2>
-              )}
+              <h2 className="text-xl font-bold text-[#1a1a1a] truncate">
+                {nameFromEmail(email)}
+              </h2>
               <p className="text-sm text-gray-600">Руководитель</p>
               <p className="text-sm text-gray-500 truncate">{email}</p>
             </div>
-
-            {editing ? (
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={saveName}
-                  title="Сохранить"
-                  className="w-9 h-9 rounded-lg bg-[#cbc6dc] flex items-center justify-center hover:bg-[#bdb7d3] transition"
-                >
-                  <Check className="w-5 h-5 text-purple-900" />
-                </button>
-                <button
-                  onClick={() => setEditing(false)}
-                  title="Отмена"
-                  className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition"
-                >
-                  <X className="w-5 h-5 text-gray-600" />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={startEdit}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#cbc6dc] text-sm text-purple-900 hover:bg-[#bdb7d3] transition shrink-0"
-              >
-                <Pencil className="w-4 h-4" />
-                Изменить
-              </button>
-            )}
           </div>
 
           {/* Общие настройки */}
@@ -320,12 +261,12 @@ export default function Settings() {
           <h2 className="text-2xl font-bold text-[#1a1a1a] mb-3">Поддержка</h2>
 
           <Row icon={Headset} title="Связаться с поддержкой" hint="Мы всегда рядом, чтобы помочь">
-
+            <Soon />
           </Row>
 
           <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#d9d4ea] p-4 text-sm text-[#3b3366]">
             <Info className="w-5 h-5 shrink-0 mt-0.5" />
-            <p>Нужна помощь? Пока звони +375 445-347-386.</p>
+            <p>Нужна помощь? База знаний появится здесь совсем скоро.</p>
           </div>
         </div>
       </div>
@@ -335,7 +276,7 @@ export default function Settings() {
         <Modal title="Выберите аватарку" onClose={() => setPickerOpen(false)}>
           {AVATARS.length === 0 ? (
             <p className="text-sm text-gray-500">
-              Картинки не найдены. Положите profile1 … profile5 в папку src/assets.
+              Картинки не найдены. Положите profile1 … profile9 в папку src/assets.
             </p>
           ) : (
             <div className="grid grid-cols-3 gap-4">

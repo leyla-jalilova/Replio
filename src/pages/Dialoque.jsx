@@ -143,13 +143,6 @@ export default function Dialoque() {
 
         {/* Шапка */}
         <div className="bg-white rounded-3xl px-6 py-4 flex items-center justify-between mb-4">
-          <button
-            onClick={() => navigate('/scenarios')}
-            className="flex items-center gap-3 text-xl font-semibold text-[#1a1a1a]"
-          >
-            <ChevronLeft className="w-5 h-5" />
-            {title}
-          </button>
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
