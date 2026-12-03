@@ -320,12 +320,12 @@ export default function Settings() {
           <h2 className="text-2xl font-bold text-[#1a1a1a] mb-3">Поддержка</h2>
 
           <Row icon={Headset} title="Связаться с поддержкой" hint="Мы всегда рядом, чтобы помочь">
-            <Soon />
+
           </Row>
 
           <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#d9d4ea] p-4 text-sm text-[#3b3366]">
             <Info className="w-5 h-5 shrink-0 mt-0.5" />
-            <p>Нужна помощь? База знаний появится здесь совсем скоро.</p>
+            <p>Нужна помощь? Пока звони +375 445-347-386.</p>
           </div>
         </div>
       </div>
