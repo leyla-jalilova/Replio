@@ -10,18 +10,8 @@ import { getTheme, setTheme } from '../utils/theme'
 import { LANGUAGES, getLanguage, setLanguage } from '../utils/language'
 import { AVATARS, getAvatarId, setAvatar } from '../utils/avatar'
 import { getLoginHistory } from '../utils/loginHistory'
+import { getSettings, updateSetting, requestNotificationPermission } from '../utils/settings'
 import Avatar from '../components/Avatar'
-
-// Что сохраняем в браузере и значения по умолчанию
-const DEFAULTS = { notifications: true, autosave: true }
-
-function loadSettings() {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings')) }
-  } catch {
-    return DEFAULTS
-  }
-}
 
 // Пометка для того, что ещё не готово
 function Soon() {
@@ -88,7 +78,7 @@ function Modal({ title, onClose, children }) {
 export default function Settings() {
   const navigate = useNavigate()
   const [email, setEmail] = useState(getSavedEmail())
-  const [settings, setSettings] = useState(loadSettings)
+  const [settings, setSettings] = useState(getSettings)
   const [theme, setThemeState] = useState(getTheme)
 
   // Окна
@@ -103,11 +93,23 @@ export default function Settings() {
       .catch(() => {})
   }, [])
 
-  // Меняем одну настройку и сразу сохраняем все в браузере
-  const update = (key, value) => {
-    const next = { ...settings, [key]: value }
-    setSettings(next)
-    localStorage.setItem('settings', JSON.stringify(next))
+  // Обработчик тумблера «Уведомления» с проверкой разрешения браузера
+  const handleNotificationsToggle = async (value) => {
+    if (value) {
+      const granted = await requestNotificationPermission()
+      if (!granted) {
+        alert('Вы отклонили запрос на уведомления в браузере. Разрешите их в настройках браузера, чтобы включить.')
+        return
+      }
+    }
+    updateSetting('notifications', value)
+    setSettings(getSettings())
+  }
+
+  // Обычный обработчик для тумблера «Автосохранение»
+  const handleToggle = (key, value) => {
+    updateSetting(key, value)
+    setSettings(getSettings())
   }
 
   const chooseTheme = (t) => {
@@ -216,14 +218,14 @@ export default function Settings() {
             <Row icon={Bell} title="Уведомления" hint="Получать уведомления о важных событиях">
               <Toggle
                 checked={settings.notifications}
-                onChange={(v) => update('notifications', v)}
+                onChange={handleNotificationsToggle}
               />
             </Row>
 
             <Row icon={Gauge} title="Автосохранение" hint="Сохранять изменения автоматически">
               <Toggle
                 checked={settings.autosave}
-                onChange={(v) => update('autosave', v)}
+                onChange={(v) => handleToggle('autosave', v)}
               />
             </Row>
           </div>
@@ -258,16 +260,10 @@ export default function Settings() {
 
         {/* Правая колонка: поддержка */}
         <div className="lg:col-span-2 bg-white rounded-3xl p-5">
-          <h2 className="text-2xl font-bold text-[#1a1a1a] mb-3">Поддержка</h2>
+          <h2 className="text-2xl font-bold text-[#1a1a1a] mb-3">Техподдержка</h2>
 
-          <Row icon={Headset} title="Связаться с поддержкой" hint="Мы всегда рядом, чтобы помочь">
-            <Soon />
+          <Row icon={Headset} title="Связаться с техподдержкой" hint="Мы всегда рядом, чтобы помочь. Позвоните по номеру +375 44-534-7386">
           </Row>
-
-          <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#d9d4ea] p-4 text-sm text-[#3b3366]">
-            <Info className="w-5 h-5 shrink-0 mt-0.5" />
-            <p>Нужна помощь? База знаний появится здесь совсем скоро.</p>
-          </div>
         </div>
       </div>
 
