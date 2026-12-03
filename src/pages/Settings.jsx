@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  User, Pencil, Globe, Moon, Bell, Gauge, Lock, ShieldCheck, History,
-  Headset, Info, ChevronRight, ChevronDown, LogOut,
+  Pencil, Globe, Moon, Bell, Gauge, Lock, ShieldCheck, History,
+  Headset, Info, ChevronRight, ChevronDown, LogOut, Check, X,
 } from 'lucide-react'
 import { getMe, getSavedEmail, logout } from '../api/auth'
+import { getDisplayName, setDisplayName, nameFromEmail } from '../utils/user'
 import { getTheme, setTheme } from '../utils/theme'
-
-function nameFromEmail(email) {
-  if (!email) return 'Пользователь'
-  return email.split('@')[0]
-}
+import { LANGUAGES, getLanguage, setLanguage } from '../utils/language'
+import { AVATARS, getAvatarId, setAvatar } from '../utils/avatar'
+import { getLoginHistory } from '../utils/loginHistory'
+import Avatar from '../components/Avatar'
 
 // Что сохраняем в браузере и значения по умолчанию
 const DEFAULTS = { notifications: true, autosave: true }
@@ -67,16 +67,46 @@ function Row({ icon: Icon, title, hint, children }) {
   )
 }
 
+// Всплывающее окно поверх страницы
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative bg-white rounded-3xl p-6 w-full max-w-md max-h-[85vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-bold text-[#1a1a1a]">{title}</h3>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-800">
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export default function Settings() {
   const navigate = useNavigate()
   const [email, setEmail] = useState(getSavedEmail())
   const [settings, setSettings] = useState(loadSettings)
   const [theme, setThemeState] = useState(getTheme)
 
+  // Имя
+  const [name, setName] = useState(() => getDisplayName(getSavedEmail()))
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+
+  // Окна
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+
   useEffect(() => {
     getMe()
       .then((user) => {
-        if (user?.email) setEmail(user.email)
+        if (user?.email) {
+          setEmail(user.email)
+          setName(getDisplayName(user.email))
+        }
       })
       .catch(() => {})
   }, [])
@@ -88,16 +118,29 @@ export default function Settings() {
     localStorage.setItem('settings', JSON.stringify(next))
   }
 
-  // Переключение темы: сохраняет в localStorage и шлёт событие theme-change
   const chooseTheme = (t) => {
-    setTheme(t)        // сохраняет + сообщает MainLayout
-    setThemeState(t)   // подсвечивает выбранную кнопку
+    setTheme(t)
+    setThemeState(t)
+  }
+
+  const startEdit = () => {
+    setDraft(name)
+    setEditing(true)
+  }
+
+  const saveName = () => {
+    setDisplayName(email, draft)
+    setName(getDisplayName(email))
+    setEditing(false)
   }
 
   const handleLogout = () => {
     logout()
     navigate('/login')
   }
+
+  const history = historyOpen ? getLoginHistory(email) : []
+  const currentAvatar = getAvatarId(email)
 
   return (
     <div className="p-6 md:p-8">
@@ -124,35 +167,85 @@ export default function Settings() {
 
           {/* Профиль */}
           <div className="bg-white rounded-3xl p-5 flex items-center gap-5">
-            <div className="w-20 h-20 rounded-full bg-[#1a1a1a] flex items-center justify-center shrink-0">
-              <User className="w-10 h-10 text-white" />
-            </div>
+            <button
+              onClick={() => setPickerOpen(true)}
+              className="relative shrink-0"
+              title="Выбрать аватарку"
+            >
+              <Avatar
+                email={email}
+                className="w-20 h-20 bg-[#1a1a1a]"
+                iconClass="w-10 h-10 text-white"
+              />
+              <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#cbc6dc] flex items-center justify-center">
+                <Pencil className="w-3.5 h-3.5 text-purple-900" />
+              </span>
+            </button>
+
             <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-bold text-[#1a1a1a] truncate">{nameFromEmail(email)}</h2>
+              {editing ? (
+                <input
+                  autoFocus
+                  maxLength={30}
+                  value={draft}
+                  placeholder={nameFromEmail(email)}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveName()
+                    if (e.key === 'Escape') setEditing(false)
+                  }}
+                  className="w-full text-xl font-bold text-[#1a1a1a] bg-transparent border-b-2 border-purple-300 outline-none"
+                />
+              ) : (
+                <h2 className="text-xl font-bold text-[#1a1a1a] truncate">{name}</h2>
+              )}
               <p className="text-sm text-gray-600">Руководитель</p>
               <p className="text-sm text-gray-500 truncate">{email}</p>
             </div>
-            <button
-              disabled
-              title="Скоро"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#cbc6dc] text-sm text-purple-900 opacity-50 cursor-not-allowed"
-            >
-              <Pencil className="w-4 h-4" />
-              Изменить
-            </button>
+
+            {editing ? (
+              <div className="flex gap-2 shrink-0">
+                <button
+                  onClick={saveName}
+                  title="Сохранить"
+                  className="w-9 h-9 rounded-lg bg-[#cbc6dc] flex items-center justify-center hover:bg-[#bdb7d3] transition"
+                >
+                  <Check className="w-5 h-5 text-purple-900" />
+                </button>
+                <button
+                  onClick={() => setEditing(false)}
+                  title="Отмена"
+                  className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition"
+                >
+                  <X className="w-5 h-5 text-gray-600" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={startEdit}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#cbc6dc] text-sm text-purple-900 hover:bg-[#bdb7d3] transition shrink-0"
+              >
+                <Pencil className="w-4 h-4" />
+                Изменить
+              </button>
+            )}
           </div>
 
           {/* Общие настройки */}
           <h2 className="text-xl font-bold text-[#1a1a1a] pt-1">Общие настройки</h2>
           <div className="bg-white rounded-3xl px-5 py-2 divide-y divide-gray-100">
 
-            <Row icon={Globe} title="Язык интерфейса" hint="Выберите язык приложения">
+            <Row icon={Globe} title="Язык интерфейса" hint="Автоперевод через Google Translate, возможны неточности">
               <div className="relative">
                 <select
-                  disabled
-                  className="appearance-none bg-[#cbc6dc] rounded-lg pl-4 pr-9 py-2 text-sm text-purple-900 opacity-60 cursor-not-allowed"
+                  translate="no"
+                  value={getLanguage()}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="appearance-none bg-[#cbc6dc] rounded-lg pl-4 pr-9 py-2 text-sm text-purple-900 cursor-pointer"
                 >
-                  <option>Русский</option>
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>{l.label}</option>
+                  ))}
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-900 pointer-events-none" />
               </div>
@@ -210,8 +303,14 @@ export default function Settings() {
               <Soon />
             </Row>
 
-            <Row icon={History} title="История входов" hint="Просмотр активности в вашем аккаунте">
-              <Soon />
+            <Row icon={History} title="История входов" hint="Входы с этого устройства">
+              <button
+                onClick={() => setHistoryOpen(true)}
+                title="Открыть"
+                className="w-9 h-9 rounded-full bg-[#cbc6dc] flex items-center justify-center hover:bg-[#bdb7d3] transition"
+              >
+                <ChevronRight className="w-5 h-5 text-purple-900" />
+              </button>
             </Row>
           </div>
         </div>
@@ -230,6 +329,74 @@ export default function Settings() {
           </div>
         </div>
       </div>
+
+      {/* Окно выбора аватарки */}
+      {pickerOpen && (
+        <Modal title="Выберите аватарку" onClose={() => setPickerOpen(false)}>
+          {AVATARS.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              Картинки не найдены. Положите profile1 … profile5 в папку src/assets.
+            </p>
+          ) : (
+            <div className="grid grid-cols-3 gap-4">
+              {AVATARS.map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => {
+                    setAvatar(email, a.id)
+                    setPickerOpen(false)
+                  }}
+                  className={`aspect-square rounded-full overflow-hidden ring-offset-2 transition ${
+                    currentAvatar === a.id ? 'ring-4 ring-purple-400' : 'hover:ring-2 ring-purple-200'
+                  }`}
+                >
+                  <img src={a.src} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            onClick={() => {
+              setAvatar(email, null)
+              setPickerOpen(false)
+            }}
+            className="mt-5 text-sm text-gray-500 hover:text-gray-800"
+          >
+            Убрать аватарку
+          </button>
+        </Modal>
+      )}
+
+      {/* Окно истории входов */}
+      {historyOpen && (
+        <Modal title="История входов" onClose={() => setHistoryOpen(false)}>
+          <p className="text-xs text-gray-500 mb-4">
+            Показаны входы только с этого устройства и браузера.
+          </p>
+          {history.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              Записей пока нет. Они появятся при следующем входе в аккаунт.
+            </p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {history.map((h, i) => (
+                <li key={i} className="py-3">
+                  <p className="text-sm font-medium text-[#1a1a1a]">
+                    {new Date(h.time).toLocaleString('ru-RU', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                  <p className="text-xs text-gray-500">{h.device}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
+      )}
     </div>
   )
 }

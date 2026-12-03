@@ -1,3 +1,4 @@
+import { addLogin } from '../utils/loginHistory'
 const API_URL = import.meta.env.VITE_API_URL || ''
 
 async function errorMessage(res, fallback) {
@@ -24,6 +25,7 @@ export async function loginUser({ email, password }) {
   const data = await res.json()
   localStorage.setItem('token', data.access_token)
   localStorage.setItem('email', email)   // ← сохраняем email
+  addLogin(email)
   return data
 }
 

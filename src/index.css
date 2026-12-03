@@ -51,3 +51,9 @@
 
 /* Логотип: чёрный превращаем в белый */
 .dark img[alt="Replio"] { filter: brightness(0) invert(1); }
+
+iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame {
+  display: none !important;
+}
+body { top: 0 !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }

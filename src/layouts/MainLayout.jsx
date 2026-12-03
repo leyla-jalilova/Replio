@@ -14,6 +14,7 @@ import {
 import logo from '../assets/logo.png'
 import { getMe, getSavedEmail, logout } from '../api/auth'
 import { getTheme } from '../utils/theme'
+import Avatar from '../components/Avatar'
 
 function nameFromEmail(email) {
   if (!email) return 'Пользователь'
@@ -159,9 +160,7 @@ export default function MainLayout() {
             onClick={() => setUserMenuOpen(!userMenuOpen)}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 transition text-left"
           >
-            <div className="w-9 h-9 rounded-full bg-gray-300 flex items-center justify-center">
-              <User className="w-5 h-5 text-gray-600" />
-            </div>
+            <Avatar email={getSavedEmail()} className="w-9 h-9 bg-gray-300" />
             <div>
               <p className="text-sm font-medium text-[#1a1a1a]">{name}</p>
               <p className="text-xs text-gray-500">Руководитель</p>
