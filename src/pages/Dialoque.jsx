@@ -29,9 +29,16 @@ export default function Dialoque() {
   const [seconds, setSeconds] = useState(0)
   const [panelOpen, setPanelOpen] = useState(false) // выезжающая панель на узких экранах
   const bottomRef = useRef(null)
+  const latest = useRef({})
+  latest.current = { messages, finishing }
+  const leaving = useRef(false) // защита от двойного срабатывания
 
   // Загружаем разговор (если страницу обновили, переписка вернётся)
   useEffect(() => {
+    if (localStorage.getItem(`result-${id}`)) {
+      navigate('/scenarios', { replace: true })
+      return
+    }
     getChat(id)
       .then((chat) => {
         if (!chat) return
@@ -62,6 +69,52 @@ export default function Dialoque() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, sending])
 
+  useEffect(() => {
+    if (localStorage.getItem(`result-${id}`)) return
+
+    // Запись-копия в истории: «назад» оставит нас на этой странице, и мы решим, что делать
+    if (!window.history.state?.dialogGuard) {
+      window.history.pushState(
+        { ...window.history.state, dialogGuard: true },
+        '',
+        window.location.href
+      )
+    }
+
+    const onPopState = async () => {
+      const { messages, finishing } = latest.current
+      if (finishing || leaving.current) return
+      leaving.current = true
+
+      // Ничего не написали: выходим без оценки
+      if (!messages.some((m) => m.role === 'user')) {
+        navigate('/scenarios', { replace: true })
+        return
+      }
+
+      // Писали: завершаем разговор и показываем разбор
+      try {
+        setFinishing(true)
+        setError('')
+        const result = await finishChat(id)
+        if (result) navigate(`/chat/${id}/review`, { replace: true, state: { result } })
+      } catch (e) {
+        // Не вышло: остаёмся в диалоге и возвращаем защиту
+        setError(e.message)
+        setFinishing(false)
+        leaving.current = false
+        window.history.pushState(
+          { ...window.history.state, dialogGuard: true },
+          '',
+          window.location.href
+        )
+      }
+    }
+
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [id])
+
   const handleSend = async () => {
     const content = text.trim()
     if (!content || sending || finishing) return
@@ -90,24 +143,18 @@ export default function Dialoque() {
     }
   }
 
-  const handleLeave = () => {
-    // Пустой разговор оценивать нечего, уходим сразу
-    if (messages.length === 0 || window.confirm('Выйти без оценки? Этот разговор не будет засчитан.')) {
-      navigate('/scenarios')
-    }
-  }
-
   const handleFinish = async () => {
-    if (messages.length === 0 ) {
-      setError('Сначала напишите хотя бы одно сообщение')
-      setPanelOpen(false) // закрываем панель, чтобы ошибка была видна в чате
+    // Оценить можно, только если вы написали хотя бы одно сообщение
+    if (!messages.some((m) => m.role === 'user')) {
+      setError('Сначала ответьте сотруднику')
+      setPanelOpen(false)
       return
     }
     try {
       setFinishing(true)
       setError('')
       const result = await finishChat(id)
-      if (result) navigate(`/chat/${id}/review`, { state: { result } })
+      if (result) navigate(`/chat/${id}/review`, { replace: true, state: { result } })
     } catch (e) {
       setError(e.message)
       setFinishing(false)
@@ -246,6 +293,13 @@ export default function Dialoque() {
           </aside>
         </div>
       )}
+  {finishing && (
+    <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center">
+      <div className="bg-white rounded-2xl px-6 py-4 text-[#1a1a1a] font-medium">
+        Оцениваем разговор...
+      </div>
+    </div>
+  )}
     </div>
   )
 }

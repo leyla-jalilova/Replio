@@ -9,6 +9,8 @@ import Scenarios from './pages/Scenarios'
 import Dialoque from './pages/Dialoque'
 import Review from './pages/Review'
 import Settings from './pages/Settings'
+import Recommendations from './pages/Recommendations'
+import Library from './pages/Library'
 
 function App() {
   return (
@@ -25,8 +27,8 @@ function App() {
           <Route path="/scenarios" element={<Scenarios />} />
           <Route path="/chat/:id" element={<Dialoque />} />
           <Route path="/chat/:id/review" element={<Review />} />
-          <Route path="/recommendations" element={<ComingSoon />} />
-          <Route path="/library" element={<ComingSoon />} />
+          <Route path="/recommendations" element={<Recommendations />} />
+          <Route path="/library" element={<Library />} />
           <Route path="/settings" element={<Settings />} />
           {/* Любой другой адрес */}
           <Route path="*" element={<ComingSoon />} />
