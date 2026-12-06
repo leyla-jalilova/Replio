@@ -117,6 +117,9 @@ export default function Recommendations() {
   return (
     <div className="p-6 md:p-8 max-w-5xl">
 
+    {/* Фоновый узор справа: слабый фиолетовый градиент и размытые пятна */}
+    <div className="pointer-events-none hidden md:block absolute top-24 -right-24 w-96 h-96 rounded-full bg-purple-300/40 blur-3xl" />
+
       <h1 className="text-3xl font-bold text-[#1a1a1a]">Персональные рекомендации</h1>
       <p className="text-gray-500 mb-6">На основе ваших последних разговоров</p>
 
