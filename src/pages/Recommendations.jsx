@@ -127,8 +127,8 @@ export default function Recommendations() {
         <SectionTitle icon={Target}>Фокус на эту неделю</SectionTitle>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-[#4f4590] flex items-center justify-center shrink-0">
-            <Megaphone className="w-8 h-8 text-white" />
+          <div className="w-16 h-16 rounded-2xl bg-[#cbc6dc] flex items-center justify-center shrink-0">
+            <Megaphone className="w-8 h-8 text-[#1a1a1a]" />
           </div>
 
           <div className="flex-1">
