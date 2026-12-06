@@ -106,12 +106,6 @@ export default function Settings() {
     setSettings(getSettings())
   }
 
-  // Обычный обработчик для тумблера «Автосохранение»
-  const handleToggle = (key, value) => {
-    updateSetting(key, value)
-    setSettings(getSettings())
-  }
-
   const chooseTheme = (t) => {
     setTheme(t)
     setThemeState(t)
@@ -222,29 +216,11 @@ export default function Settings() {
               />
             </Row>
 
-            <Row icon={Gauge} title="Автосохранение" hint="Сохранять изменения автоматически">
-              <Toggle
-                checked={settings.autosave}
-                onChange={(v) => handleToggle('autosave', v)}
-              />
-            </Row>
           </div>
 
           {/* Безопасность */}
           <h2 className="text-xl font-bold text-[#1a1a1a] pt-1">Безопасность</h2>
           <div className="bg-white rounded-3xl px-5 py-2 divide-y divide-gray-100">
-
-            <Row icon={Lock} title="Изменить пароль" hint="Обновите пароль для вашего аккаунта">
-              <Soon />
-            </Row>
-
-            <Row
-              icon={ShieldCheck}
-              title="Двухфакторная аутентификация"
-              hint="Добавьте дополнительный уровень защиты"
-            >
-              <Soon />
-            </Row>
 
             <Row icon={History} title="История входов" hint="Входы с этого устройства">
               <button
