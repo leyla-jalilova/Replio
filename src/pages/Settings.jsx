@@ -238,7 +238,7 @@ export default function Settings() {
         <div className="lg:col-span-2 bg-white rounded-3xl p-5">
           <h2 className="text-2xl font-bold text-[#1a1a1a] mb-3">Техподдержка</h2>
 
-          <Row icon={Headset} title="Связаться с техподдержкой" hint="Мы всегда рядом, чтобы помочь. Позвоните по номеру +375 44-534-7386">
+          <Row icon={Headset} title="Связаться с техподдержкой" hint="Позвоните по номеру +375 44-534-7386. Мы всегда рядом, чтобы помочь.">
           </Row>
         </div>
       </div>
